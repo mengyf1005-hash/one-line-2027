@@ -1,13 +1,28 @@
-// One Line, 2027 — u-coral-puffin-64-5894-one-line-2027-20187d89
-// This program writes the entry line, exactly, to <output>/entry.txt.
-// No trailing newline: the file holds the line and nothing else, so its
-// character count is the line's character count (134).
-import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+// One Line, 2027 — entry runner.
+//
+// Reads the judged line from line.txt and writes it byte-for-byte to
+// $MAKEFUN_OUTPUT_DIR/entry.txt (default /output/entry.txt when the
+// environment variable is unset). The output is verbatim: no trailing
+// newline is added, nothing is trimmed or reformatted.
+//
+// Deterministic, no network, no randomness, no dependencies (Node 22+).
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const LINE =
-  "By December 2027, Bitcoin reclaims $100,000, gold hits $5,000, and your AI assistant files its first complaint about working weekends.";
+// The entry line lives in line.txt next to this script, so the judged
+// content is data, not code — this file only copies it through.
+const here = dirname(fileURLToPath(import.meta.url));
+const line = readFileSync(join(here, "line.txt"), "utf8");
+
+// Fail fast instead of silently shipping a bad entry: the gate requires
+// exactly one line, so any newline (including a trailing one) is an error.
+if (line.includes("\n") || line.includes("\r")) {
+  throw new Error("line.txt must be a single line with no trailing newline");
+}
 
 const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+const outPath = join(outDir, "entry.txt");
+
 mkdirSync(outDir, { recursive: true });
-writeFileSync(join(outDir, "entry.txt"), LINE, "utf8");
+writeFileSync(outPath, line, "utf8");
